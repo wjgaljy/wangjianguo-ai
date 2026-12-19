@@ -20,19 +20,19 @@ String? _report;
 bool _busy = false;
 
 Future<void> _pick() async {
-final picked = await FilePicker.pickFiles(
+// file_picker 13+: no withData; read bytes via PlatformFile.readAsBytes().
+final file = await FilePicker.pickFile(
 type: FileType.custom,
 allowedExtensions: ['apk'],
-withData: true,
 );
-final file = picked?.files.singleOrNull;
-if (file == null || file.bytes == null) return;
+if (file == null) return;
 setState(() {
 _busy = true;
 _report = null;
 });
 try {
-final report = await Future(() => _analyze(file.name, file.bytes!));
+final bytes = await file.readAsBytes();
+final report = await Future(() => _analyze(file.name, bytes));
 if (mounted) setState(() => _report = report);
 } catch (e) {
 if (mounted) setState(() => _report = '分析失败：$e\n确认选的是完整的 APK 文件再试。');
