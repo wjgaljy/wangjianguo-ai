@@ -61,6 +61,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../update/update_tiles.dart' show UpdateBadge;
 import 'about_page.dart';
+import 'account_login_page.dart';
 import 'apk_study_page.dart';
 import 'appearance/appearance_page.dart';
 import 'background_guide_page.dart';
@@ -250,6 +251,13 @@ class SettingsScreen extends ConsumerWidget {
                       style: AppType.tabular(Theme.of(context).textTheme.bodyMedium!),
                     ),
               onTap: () => _push(context, const PluginsScreen()),
+            ),
+            SettingsTile(
+              icon: Icons.login,
+              tint: SettingsHues.abilities,
+              title: '账号登录',
+              subtitle: '邮箱 / TG验证码登录，拿积分令牌免密钥聊天',
+              onTap: () => _push(context, const AccountLoginPage()),
             ),
             SettingsTile(
               icon: Icons.search,
