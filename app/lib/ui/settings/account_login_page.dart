@@ -2,6 +2,7 @@
 // 王建国 server. On success the points token is copied to the clipboard so
 // the user can paste it into the prefilled 王建国积分 channel. Passwords
 // and codes are never persisted or logged.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -21,8 +22,8 @@ class AccountLoginPage extends StatefulWidget {
 class _AccountLoginPageState extends State<AccountLoginPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _tgId = TextEditingController();
-  final _tgCode = TextEditingController();
+  String? _loginCode;
+  Timer? _pollTimer;
   bool _busy = false;
   String? _msg;
   int? _balance;
@@ -39,8 +40,7 @@ class _AccountLoginPageState extends State<AccountLoginPage> {
   void dispose() {
     _email.dispose();
     _password.dispose();
-    _tgId.dispose();
-    _tgCode.dispose();
+    _pollTimer?.cancel();
     super.dispose();
   }
 
@@ -114,27 +114,51 @@ class _AccountLoginPageState extends State<AccountLoginPage> {
     }
   }
 
-  Future<void> _tgLogin() async {
-    final tgId = _tgId.text.trim();
-    final code = _tgCode.text.trim();
-    if (tgId.isEmpty || code.isEmpty) {
-      setState(() => _msg = 'TG 数字 ID 和 6 位验证码都要填');
-      return;
-    }
+  Future<void> _tgStart() async {
     setState(() {
       _busy = true;
       _msg = null;
     });
     try {
-      final d = await _post('/ai/tg/login', {'tg_id': tgId, 'code': code});
-      if (d['ok'] != true || d['aiToken'] == null) {
-        throw Exception('${d['error'] ?? 'TG 登录失败'}');
+      final d = await _post('/ai/tg/start', {});
+      if (d['ok'] != true || d['code'] == null || d['pollToken'] == null) {
+        throw Exception('${d['error'] ?? '获取登录码失败'}');
       }
-      _tgCode.clear();
-      await _finish('${d['aiToken']}', (d['balance'] as num?)?.toInt());
+      final bot = '${d['botUsername'] ?? ''}';
+      setState(() {
+        _loginCode = '${d['code']}';
+        if (bot.isNotEmpty) {
+          _tgConfigured = true;
+          _botUsername = bot;
+        }
+        _msg = '去 @wjgai_bot 发送：/login $_loginCode\n发送后这里会自动登录，5 分钟内有效。';
+      });
+      _pollTimer?.cancel();
+      final pollToken = '${d['pollToken']}';
+      var tries = 0;
+      _pollTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
+        tries++;
+        if (tries > 150) {
+          timer.cancel();
+          if (mounted) setState(() => _msg = '登录码已过期，重新点「获取登录码」');
+          return;
+        }
+        try {
+          final r = await _post('/ai/tg/poll', {'poll_token': pollToken});
+          if (r['status'] == 'confirmed' && r['aiToken'] != null) {
+            timer.cancel();
+            await _finish('${r['aiToken']}', (r['balance'] as num?)?.toInt());
+          } else if (r['status'] == 'expired') {
+            timer.cancel();
+            if (mounted) setState(() => _msg = '登录码已过期，重新点「获取登录码」');
+          }
+        } catch (_) {
+          // Transient network error: keep polling until expiry.
+        }
+      });
     } catch (e) {
       if (mounted) {
-        setState(() => _msg = '登录失败：${e.toString().replaceFirst('Exception: ', '')}');
+        setState(() => _msg = '获取登录码失败：${e.toString().replaceFirst('Exception: ', '')}');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -188,37 +212,48 @@ class _AccountLoginPageState extends State<AccountLoginPage> {
                   ),
                 ]),
                 ListView(padding: const EdgeInsets.all(16), children: [
-                  Text(_tgConfigured
-                      ? '先打开 TG 机器人 @$_botUsername，私聊发 /code，机器人会回你 6 位验证码和你的 TG 数字 ID，填到下面登录。新用户自动建账号并送 50 体验积分。'
-                      : '机器人 @wjgai_bot 已建好。管理员在积分页填好机器人 token 开通后，私聊它发 /code 拿验证码填下面登录；没开通前先用邮箱登录。'),
+                  const Text('点「获取登录码」拿到六位码，去 TG 机器人 @wjgai_bot '
+                      '发送 /login 六位码，机器人确认后这里自动登录。'
+                      '新用户自动建账号并送 50 体验积分。'),
                   const SizedBox(height: 16),
-                  OutlinedButton.icon(
-                    onPressed: _openBot,
-                    icon: const Icon(Icons.send),
-                    label: Text(_tgConfigured && _botUsername.isNotEmpty
-                        ? '打开机器人 @$_botUsername 发 /code'
-                        : '打开机器人 @wjgai_bot 发 /code'),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _tgId,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'TG 数字 ID', border: OutlineInputBorder()),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _tgCode,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    decoration: const InputDecoration(
-                        labelText: '6 位验证码', border: OutlineInputBorder()),
-                  ),
-                  const SizedBox(height: 8),
                   FilledButton(
-                    onPressed: _busy ? null : _tgLogin,
-                    child: Text(_busy ? '登录中…' : 'TG验证码登录'),
+                    onPressed: _busy ? null : _tgStart,
+                    child: Text(_busy ? '获取中…' : '获取登录码'),
                   ),
+                  if (_loginCode != null) ...[
+                    const SizedBox(height: 24),
+                    const Text('你的登录码（去机器人发送 /login 加这个码）：',
+                        textAlign: TextAlign.center),
+                    const SizedBox(height: 8),
+                    SelectableText(
+                      _loginCode!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 56, fontWeight: FontWeight.bold, letterSpacing: 8),
+                    ),
+                    const SizedBox(height: 8),
+                    SelectableText('/login $_loginCode',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 20)),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: _openBot,
+                      icon: const Icon(Icons.send),
+                      label: const Text('打开 @wjgai_bot'),
+                    ),
+                    const SizedBox(height: 12),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2)),
+                        SizedBox(width: 8),
+                        Text('等待机器人的确认，确认后自动登录…'),
+                      ],
+                    ),
+                  ],
                 ]),
               ]),
             ),
