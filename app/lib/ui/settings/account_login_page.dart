@@ -144,7 +144,7 @@ class _AccountLoginPageState extends State<AccountLoginPage> {
   Future<void> _openBot() async {
     final url = _tgConfigured && _botUsername.isNotEmpty
         ? 'https://t.me/$_botUsername'
-        : 'https://t.me/wjgnb';
+        : 'https://t.me/wjgai_bot';
     await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 
@@ -190,14 +190,14 @@ class _AccountLoginPageState extends State<AccountLoginPage> {
                 ListView(padding: const EdgeInsets.all(16), children: [
                   Text(_tgConfigured
                       ? '先打开 TG 机器人 @$_botUsername，私聊发 /code，机器人会回你 6 位验证码和你的 TG 数字 ID，填到下面登录。新用户自动建账号并送 50 体验积分。'
-                      : 'TG 登录还没开通，机器人链接开通后会替换到这里。先点下面进 TG 频道看看，或先用邮箱登录。'),
+                      : '机器人 @wjgai_bot 已建好。管理员在积分页填好机器人 token 开通后，私聊它发 /code 拿验证码填下面登录；没开通前先用邮箱登录。'),
                   const SizedBox(height: 16),
                   OutlinedButton.icon(
                     onPressed: _openBot,
                     icon: const Icon(Icons.send),
                     label: Text(_tgConfigured && _botUsername.isNotEmpty
                         ? '打开机器人 @$_botUsername 发 /code'
-                        : '打开 TG 频道（机器人开通后替换）'),
+                        : '打开机器人 @wjgai_bot 发 /code'),
                   ),
                   const SizedBox(height: 16),
                   TextField(
