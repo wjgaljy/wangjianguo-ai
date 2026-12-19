@@ -1,0 +1,44 @@
+name: wjg-build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+      - name: Reuse official runtime bundle
+        run: |
+          curl -fsSL -o /tmp/official.apk https://github.com/ccch1mneyyy/dsh-Go/releases/download/v2.1.2/dsh-go-2.1.2-arm64.apk
+          mkdir -p runtime/out/arm64-v8a/assets runtime/out/arm64-v8a/jniLibs/arm64-v8a runtime/out-tawcroot/jniLibs/arm64-v8a /tmp/rt
+          cd /tmp/rt && unzip -q /tmp/official.apk "assets/runtime/*" "lib/arm64-v8a/libproot.so" "lib/arm64-v8a/libproot-loader.so" "lib/arm64-v8a/libtalloc.so" "lib/arm64-v8a/libandroid-shmem.so" "lib/arm64-v8a/libtawcroot.so"
+          cp -r assets/runtime "$GITHUB_WORKSPACE/runtime/out/arm64-v8a/assets/"
+          cp lib/arm64-v8a/libproot.so lib/arm64-v8a/libproot-loader.so lib/arm64-v8a/libtalloc.so lib/arm64-v8a/libandroid-shmem.so "$GITHUB_WORKSPACE/runtime/out/arm64-v8a/jniLibs/arm64-v8a/"
+          cp lib/arm64-v8a/libtawcroot.so "$GITHUB_WORKSPACE/runtime/out-tawcroot/jniLibs/arm64-v8a/"
+      - name: Signing key (same as v1)
+        env:
+          KS_B64: ${{ secrets.WJG_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "no secret, use cloud debug signing"; exit 0; fi
+          echo "$KS_B64" | base64 -d > /tmp/debug.keystore
+          cat > app/android/key.properties <<'PROP'
+          storeFile=/tmp/debug.keystore
+          storePassword=android
+          keyAlias=androiddebugkey
+          keyPassword=android
+          PROP
+      - name: Build APK
+        run: bash tooling/build-apk.sh --no-companion --no-star
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WangJianguoAI-v2
+          path: app/build/app/outputs/flutter-apk/*.apk
