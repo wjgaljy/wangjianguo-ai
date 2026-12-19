@@ -36,6 +36,12 @@ jobs:
           keyAlias=androiddebugkey
           keyPassword=android
           PROP
+      - name: Install pinned NDK (tawcroot)
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/28.2.13676358" >> "$GITHUB_ENV"
       - name: Build APK
         run: bash tooling/build-apk.sh --no-companion --no-star
       - uses: actions/upload-artifact@v4
