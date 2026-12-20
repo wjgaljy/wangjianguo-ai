@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:dsh_client/dsh_client.dart' show ModelSelection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../state/engine_settings_state.dart';
@@ -31,6 +32,11 @@ class AccountLoginPage extends ConsumerStatefulWidget {
 class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _inviteInput = TextEditingController();
+  final _cardInput = TextEditingController();
+  String? _aiToken;
+  Map<String, dynamic>? _account;
+  bool _accountBusy = false;
   String? _loginCode;
   Timer? _pollTimer;
   bool _busy = false;
@@ -44,12 +50,26 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
   void initState() {
     super.initState();
     _loadTgInfo();
+    _restoreToken();
+  }
+
+  // The points token already lives in the channel config; keeping a copy
+  // here lets the account panel (signin/invite/redeem) open without
+  // logging in again every day.
+  Future<void> _restoreToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('wjg_ai_token');
+    if (token == null || token.isEmpty || !mounted) return;
+    setState(() => _aiToken = token);
+    await _loadAccount();
   }
 
   @override
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _inviteInput.dispose();
+    _cardInput.dispose();
     _pollTimer?.cancel();
     super.dispose();
   }
@@ -126,6 +146,9 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
 
   Future<void> _finish(String aiToken, int? balance) async {
     _pollTimer?.cancel();
+    _aiToken = aiToken;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('wjg_ai_token', aiToken);
     await Clipboard.setData(ClipboardData(text: aiToken));
     String msg;
     try {
@@ -142,6 +165,140 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
       _balance = balance;
       _msg = msg;
     });
+    await _loadAccount();
+  }
+
+  Future<void> _loadAccount() async {
+    final token = _aiToken;
+    if (token == null) return;
+    try {
+      final d = await _post('/ai/account', {}, bearer: token);
+      if (!mounted) return;
+      if (d['ok'] == true) {
+        setState(() {
+          _account = d;
+          _balance = (d['balance'] as num?)?.toInt() ?? _balance;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _accountAction(String path, Map<String, dynamic> body) async {
+    final token = _aiToken;
+    if (token == null || _accountBusy) return;
+    setState(() => _accountBusy = true);
+    try {
+      final d = await _post(path, body, bearer: token);
+      if (!mounted) return;
+      if (d['ok'] == true) {
+        setState(() {
+          if (d['inviteCode'] != null) _account = d;
+          _balance = (d['balance'] as num?)?.toInt() ?? _balance;
+          _msg = '${d['message'] ?? '好了'}';
+        });
+        _inviteInput.clear();
+        _cardInput.clear();
+        await _loadAccount();
+      } else {
+        setState(() => _msg = '${d['error'] ?? '没成功，再试一次'}');
+      }
+    } catch (_) {
+      if (mounted) setState(() => _msg = '连不上服务器，检查网络再试');
+    } finally {
+      if (mounted) setState(() => _accountBusy = false);
+    }
+  }
+
+  Widget _accountPanel(BuildContext context) {
+    final a = _account;
+    final signed = a?['signedToday'] == true;
+    final code = '${a?['inviteCode'] ?? ''}';
+    final bound = a?['boundInvite'] == true;
+    final canBind = a?['canBindInvite'] == true;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('我的积分${_balance != null ? '：$_balance 分' : ''}',
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            const Text('每日签到送 5 分；邀请好友，双方各得 10 分，'
+                '好友兑换卡密你再得 5%。'),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: _accountBusy || signed
+                  ? null
+                  : () => _accountAction('/ai/signin', {}),
+              icon: const Icon(Icons.event_available),
+              label: Text(signed ? '今天已签到' : '今日签到领 5 分'),
+            ),
+            if (code.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: Text('我的邀请码：$code')),
+                TextButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: code));
+                    if (mounted) setState(() => _msg = '邀请码已复制，发给好友吧');
+                  },
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: const Text('复制'),
+                ),
+              ]),
+              Text('已邀请 ${a?['inviteCount'] ?? 0} 人，'
+                  '邀请共赚 ${a?['inviteEarned'] ?? 0} 分'),
+            ],
+            const SizedBox(height: 12),
+            if (bound)
+              const Text('已绑定邀请码，好友兑换返利正常发放。')
+            else if (canBind)
+              Row(children: [
+                Expanded(
+                  child: TextField(
+                    controller: _inviteInput,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                        labelText: '填好友邀请码，双方各得10分',
+                        border: OutlineInputBorder()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _accountBusy
+                      ? null
+                      : () => _accountAction(
+                          '/ai/invite/bind', {'code': _inviteInput.text.trim()}),
+                  child: const Text('绑定'),
+                ),
+              ])
+            else
+              const Text('邀请码只有注册 7 天内的新账号能绑。'),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                child: TextField(
+                  controller: _cardInput,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                      labelText: '卡密兑换', border: OutlineInputBorder()),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: _accountBusy
+                    ? null
+                    : () => _accountAction(
+                        '/ai/redeem', {'code': _cardInput.text.trim()}),
+                child: const Text('兑换'),
+              ),
+            ]),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _emailLogin() async {
@@ -321,6 +478,12 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
                 ]),
               ]),
             ),
+            if (_aiToken != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.52),
+                child: SingleChildScrollView(child: _accountPanel(context)),
+              ),
             if (_balance != null || _msg != null)
               Padding(
                 padding: const EdgeInsets.all(16),
