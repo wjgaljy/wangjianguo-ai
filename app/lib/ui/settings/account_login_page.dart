@@ -1,25 +1,34 @@
 // 账号登录 (王建国AI): email + TG verification-code login against the
-// 王建国 server. On success the points token is copied to the clipboard so
-// the user can paste it into the prefilled 王建国积分 channel. Passwords
+// 王建国 server. On success the 王建国积分 channel is written through the
+// engine's own provider storage (ProviderActions.save) with the points
+// token as its key and set as the new-chat default, so chat works right
+// away; the token is also copied to the clipboard as a backup. Passwords
 // and codes are never persisted or logged.
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:dsh_client/dsh_client.dart' show ModelSelection;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../state/engine_settings_state.dart';
+import '../../state/model_defaults_state.dart';
+import '../../state/models_state.dart' show defaultModelSettingsNs;
+import '../../state/providers_state.dart';
+
 const _base = 'https://wangjianguo.go.altare.global';
 
-class AccountLoginPage extends StatefulWidget {
+class AccountLoginPage extends ConsumerStatefulWidget {
   const AccountLoginPage({super.key});
 
   @override
-  State<AccountLoginPage> createState() => _AccountLoginPageState();
+  ConsumerState<AccountLoginPage> createState() => _AccountLoginPageState();
 }
 
-class _AccountLoginPageState extends State<AccountLoginPage> {
+class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   String? _loginCode;
@@ -28,6 +37,7 @@ class _AccountLoginPageState extends State<AccountLoginPage> {
   String? _msg;
   int? _balance;
   bool _tgConfigured = false;
+  bool _done = false;
   String _botUsername = '';
 
   @override
@@ -71,14 +81,66 @@ class _AccountLoginPageState extends State<AccountLoginPage> {
     }
   }
 
+  /// Writes the 王建国积分 channel into the engine's provider storage and
+  /// makes deepseek-chat the new-chat default. An existing channel with the
+  /// same name or base URL only gets its key updated.
+  Future<void> _autoConfigure(String aiToken) async {
+    const baseUrl = '$_base/ai/v1';
+    final snapshot = ref.read(customProvidersProvider).value;
+    CustomProvider? existing;
+    for (final p in snapshot?.providers ?? const <CustomProvider>[]) {
+      if (p.displayName == '王建国积分' || p.baseUrl == baseUrl) {
+        existing = p;
+        break;
+      }
+    }
+    final models = existing != null && existing.models.any((m) => m.id == 'deepseek-chat')
+        ? existing.models
+        : const [ProviderModelSpec(id: 'deepseek-chat', name: 'Chat')];
+    final id = await ref.read(providerActionsProvider).save(
+          ProviderDraft(
+            name: '王建国积分',
+            api: ProviderApi.openaiCompletions,
+            baseUrl: baseUrl,
+            apiKey: aiToken,
+            models: models,
+          ),
+          existing: existing,
+        );
+    // Best effort: channel saved is enough to chat; default may need the
+    // engine settings snapshot, which can lag right after connecting.
+    try {
+      final settings = ref.read(engineSettingsProvider).value;
+      if (settings != null && canEditDefaultModel(settings)) {
+        final editor = ref.read(engineSettingsProvider.notifier).edit(settings);
+        if (editor.active) {
+          await editor.write(
+            defaultModelSettingsNs,
+            defaultModelOps(ModelSelection(provider: id, model: 'deepseek-chat')),
+            fields: defaultModelSelectionFields,
+          );
+        }
+      }
+    } catch (_) {}
+  }
+
   Future<void> _finish(String aiToken, int? balance) async {
+    _pollTimer?.cancel();
     await Clipboard.setData(ClipboardData(text: aiToken));
+    String msg;
+    try {
+      await _autoConfigure(aiToken);
+      msg = '登录成功，已自动配好，回聊天页就能聊。';
+    } catch (_) {
+      msg = '登录成功，积分令牌已复制到剪贴板。自动配置没成，'
+          '去设置 → 模型 → 添加渠道，把剪贴板粘贴到 API Key 保存也能聊。';
+    }
     if (!mounted) return;
     setState(() {
+      _done = true;
+      _loginCode = null;
       _balance = balance;
-      _msg = '登录成功，积分令牌已复制到剪贴板。\n'
-          '下一步：设置 → 模型 → 添加渠道（名称/Base URL/模型已预填王建国积分），'
-          '把剪贴板粘贴到 API Key，保存后回聊天页选 deepseek-chat 就能聊。';
+      _msg = msg;
     });
   }
 
@@ -174,6 +236,8 @@ class _AccountLoginPageState extends State<AccountLoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(customProvidersProvider);
+    ref.watch(engineSettingsProvider);
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -189,8 +253,8 @@ class _AccountLoginPageState extends State<AccountLoginPage> {
             Expanded(
               child: TabBarView(children: [
                 ListView(padding: const EdgeInsets.all(16), children: [
-                  const Text('用王建国账号邮箱和密码登录，登录后自动生成积分令牌并复制，'
-                      '粘贴到「王建国积分」渠道的 API Key 就能免密钥聊天。'),
+                  const Text('用王建国账号邮箱和密码登录，登录后自动配好「王建国积分」渠道，'
+                      '回聊天页就能免密钥聊天。'),
                   const SizedBox(height: 16),
                   TextField(
                     controller: _email,
@@ -207,7 +271,7 @@ class _AccountLoginPageState extends State<AccountLoginPage> {
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: _busy ? null : _emailLogin,
+                    onPressed: _busy || _done ? null : _emailLogin,
                     child: Text(_busy ? '登录中…' : '邮箱登录'),
                   ),
                 ]),
@@ -217,7 +281,7 @@ class _AccountLoginPageState extends State<AccountLoginPage> {
                       '新用户自动建账号并送 50 体验积分。'),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: _busy ? null : _tgStart,
+                    onPressed: _busy || _done ? null : _tgStart,
                     child: Text(_busy ? '获取中…' : '获取登录码'),
                   ),
                   if (_loginCode != null) ...[
