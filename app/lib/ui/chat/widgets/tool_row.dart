@@ -814,7 +814,7 @@ class _ToolGroupState extends State<ToolGroup> {
                   const SizedBox(width: StreamRow.gap),
                   Expanded(
                     child: Text(
-                      summary.label,
+                      '${summary.label} · 已执行 ${tools.length} 步 · ${_expanded ? '点击收起' : '点击展开'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: StreamRow.label(context),

@@ -77,6 +77,11 @@ final class ContextChoice extends PlusChoice {
   const ContextChoice();
 }
 
+/// 「逆向」: pick your own APK and send a local reverse-study task into chat.
+final class ReverseChoice extends PlusChoice {
+  const ReverseChoice();
+}
+
 /// A plugin's tool: the caller runs it, in front of the composer.
 final class NativeToolChoice extends PlusChoice {
   const NativeToolChoice(this.action);
@@ -176,6 +181,7 @@ class _PlusRoot extends ConsumerWidget {
       if (files) (AttachChoice(AttachSource.files), AppIcons.files, l10n.chatFile, 4),
       if (generate) (const GenerateChoice(), AppIcons.generateMedia, l10n.mediaGenerateTile, 6),
       if (call) (const CallChoice(), AppIcons.call, l10n.speechCallTile, 1),
+      if (dsh) (const ReverseChoice(), AppIcons.code, '逆向', 3),
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,

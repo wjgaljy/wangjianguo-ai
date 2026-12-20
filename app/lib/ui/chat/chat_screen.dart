@@ -10,6 +10,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agents/header_agents.dart' show HeaderBack;
@@ -1200,6 +1201,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         if (sessionId != null && ownsDraft()) _openUsage(sessionId, ref.read(chatProvider(sessionId)).model);
         return;
       }
+      if (choice is ReverseChoice) {
+        if (ownsDraft() && mounted) await _reverseApk();
+        return;
+      }
       if (choice is GenerateChoice) {
         if (ownsDraft()) _enterGenerate();
         return;
@@ -1243,6 +1248,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     } finally {
       hostChanges.close();
     }
+  }
+
+
+  /// 「逆向」: pick your own APK and send a local reverse-study task into
+  /// this chat. The agent runs read-only analysis in the local environment
+  /// (superuser reads only where already granted) and explains each step
+  /// in plain Chinese so beginners can follow along.
+  Future<void> _reverseApk() async {
+    final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['apk']);
+    if (file == null || !mounted) return;
+    final path = file.path;
+    final target = path != null && path.isNotEmpty
+        ? 'APK 路径：$path（文件名 ${file.name}）'
+        : 'APK 文件名：${file.name}（我选的文件没拿到路径，先告诉我怎么把 APK 放进工作区，再分析）';
+    _input.text =
+        '【本地逆向学习】$target\n'
+        '请在本机环境里只读分析这个我自己的 APK，边做边用大白话中文讲解每一步在看什么、为什么，让新手能跟着学编程：\n'
+        '1. 先看结构：包里有什么（dex、so、assets、资源），每个部分是干什么的；\n'
+        '2. 再看权限：它申请了哪些权限，哪些正常、哪些要警惕；\n'
+        '3. 再看联网地址：它会连哪些服务器，怎么判断安不安全；\n'
+        '4. 再查危险命令：有没有删文件、提权、格机这类危险字符串；\n'
+        '5. 最后给中文报告：这个软件大概是什么、安不安全、新手能学到什么。\n'
+        '需要读系统目录时可以用已授权的超级用户权限只读查看。边界：只做自己软件的学习和安全自查，不改包、不重签名、不破卡密、不绕付费。';
+    await _send();
   }
 
   /// An image from the keyboard (screenshot, sticker): into the tray, not sent.
