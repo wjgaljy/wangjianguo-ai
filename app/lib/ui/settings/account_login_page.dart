@@ -295,6 +295,17 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
                 child: const Text('兑换'),
               ),
             ]),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => launchUrl(
+                Uri.parse('https://wangjianguo.go.altare.global/shop'),
+                mode: LaunchMode.externalApplication,
+              ),
+              icon: const Icon(Icons.shopping_cart),
+              label: const Text('🛒 王建国小店 · 买积分卡密'),
+            ),
+            const SizedBox(height: 4),
+            const Text('1000分19.9元起，付款备注订单号，拿到卡密回这里兑换。'),
           ],
         ),
       ),

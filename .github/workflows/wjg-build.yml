@@ -67,5 +67,5 @@ jobs:
           timeout --signal=TERM --kill-after=60s 28m bash tooling/build-apk.sh --no-companion --no-star --keep-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: WangJianguoAI-v7
+          name: WangJianguoAI-v8
           path: app/build/app/outputs/flutter-apk/*.apk
