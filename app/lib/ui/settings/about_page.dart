@@ -70,6 +70,78 @@ class AboutPage extends ConsumerWidget {
           ],
         ),
         SettingsSection(
+          title: '开源与上游项目',
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(
+                '修改日期：2026-12-20\n'
+                '本应用为基于开源项目的非官方修改版，不代表 DSH Go 原作者、DeepSeek 官方或任何上游项目团队；'
+                '本版加入王建国账号登录（邮箱/TG验证码）、积分渠道与本地逆向学习，并标注上游开源项目。',
+                style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary, height: 1.5),
+              ),
+            ),
+            _authorLink(
+              context,
+              ref,
+              'about-wjg-source',
+              '王建国AI 源码',
+              'github.com/wjgaljy/wangjianguo-ai · AGPL-3.0',
+              'https://github.com/wjgaljy/wangjianguo-ai',
+            ),
+            _authorLink(
+              context,
+              ref,
+              'about-upstream-dsh-go',
+              '支持上游开源项目 DSH Go',
+              'ccch1mneyyy/dsh-Go · AGPL-3.0',
+              'https://github.com/ccch1mneyyy/dsh-Go',
+            ),
+            _authorLink(
+              context,
+              ref,
+              'about-upstream-harness',
+              '上游项目 · DeepSeek Harness',
+              'deepseek-ai/deepseek-harness · MIT',
+              'https://github.com/deepseek-ai/deepseek-harness',
+            ),
+            _authorLink(
+              context,
+              ref,
+              'about-upstream-codex-prism',
+              '上游项目 · Codex Prism',
+              'XiGuaOhh/codex-prism · GPL-3.0-only',
+              'https://github.com/XiGuaOhh/codex-prism',
+            ),
+            _authorLink(
+              context,
+              ref,
+              'about-upstream-obsidian-prism',
+              '上游项目 · Obsidian Prism（黑曜棱镜）',
+              'RMvdesi/obsidian-prism · GPL-3.0-only',
+              'https://github.com/RMvdesi/obsidian-prism',
+            ),
+            SettingsTile(
+              title: '开源许可证',
+              subtitle: 'AGPL-3.0',
+              trailing: Icon(AppIcons.openExternal, size: 18, color: colors.textTertiary),
+              onTap: () =>
+                  unawaited(_openAuthorLink(context, ref, Uri.parse('https://www.gnu.org/licenses/agpl-3.0.html'))),
+            ),
+            SettingsTile(
+              title: '开源许可',
+              subtitle: '全部第三方开源许可列表',
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: AppInfo.name,
+                applicationVersion: version,
+                applicationIcon: const Padding(padding: EdgeInsets.all(12), child: BrandMark(size: 56, tile: true)),
+                applicationLegalese: AppInfo.disclaimer,
+              ),
+            ),
+          ],
+        ),
+        SettingsSection(
           title: l10n.hubAboutAuthor,
           children: [
             const _AuthorKnockTile(),
@@ -206,10 +278,7 @@ class _AuthorKnockTileState extends ConsumerState<_AuthorKnockTile> {
       final notifier = ref.read(easterEggProvider.notifier);
       await notifier.ready;
       final signals = await notifier.readAmbientSignals();
-      notifier.unlockFromKnocks(
-        hasCompanion: signals.hasCompanion,
-        hasRemoteHost: signals.hasRemoteHost,
-      );
+      notifier.unlockFromKnocks(hasCompanion: signals.hasCompanion, hasRemoteHost: signals.hasRemoteHost);
       if (mounted) {
         await showEasterEggTicketDialog(context, ref);
       }
@@ -255,9 +324,7 @@ class _AuthorKnockTileState extends ConsumerState<_AuthorKnockTile> {
         l10n.easterEggKeepsakePill(egg.unlockedCount, total),
         key: const ValueKey('author-keepsake-pill'),
         style: AppType.tabular(
-          (theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14)).copyWith(
-            color: colors.textTertiary,
-          ),
+          (theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14)).copyWith(color: colors.textTertiary),
         ),
       );
     }
