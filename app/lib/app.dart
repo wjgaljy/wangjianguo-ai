@@ -26,6 +26,7 @@ import 'state/notify_state.dart' show notifyChannelProvider;
 import 'state/star_prompt.dart' show starPromptGateProvider, starPromptProvider;
 import 'state/talk_days_state.dart' show talkDaysProvider;
 import 'state/tile_style_state.dart';
+import 'state/wjg_points_channel.dart' show wjgChannelRepairProvider;
 import 'state/visit_days_state.dart' show visitDaysProvider;
 import 'ui/chat/dsh_ui/dsh_ui_model.dart' show DshUiAppAccent;
 import 'ui/chat/run_info.dart' show runActivityProvider;
@@ -228,6 +229,8 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     if (widget.home == null) ref.watch(remoteBackgroundProvider);
+    // 王建国积分渠道自修复：已登录但默认模型没指向积分渠道时自动切过去。
+    if (widget.home == null) ref.watch(wjgChannelRepairProvider);
     // Only Android's native phone control knows her sessions.
     if (Platform.isAndroid) {
       ref.watch(companionPhoneSessionsBridgeProvider);
