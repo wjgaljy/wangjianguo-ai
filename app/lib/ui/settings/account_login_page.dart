@@ -19,6 +19,7 @@ import '../../state/engine_settings_state.dart';
 import '../../state/model_defaults_state.dart';
 import '../../state/models_state.dart' show defaultModelSettingsNs;
 import '../../state/providers_state.dart';
+import '../../state/wjg_points_channel.dart' show wjgChannelRepairProvider;
 
 const _base = 'https://wangjianguo.go.altare.global';
 
@@ -308,6 +309,25 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
             ),
             const SizedBox(height: 4),
             const Text('每1元=10积分，199分19.9元起，付款备注订单号，拿到卡密回这里兑换。'),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _accountBusy
+                  ? null
+                  : () async {
+                      setState(() => _accountBusy = true);
+                      ref.invalidate(wjgChannelRepairProvider);
+                      final ok = await ref.read(wjgChannelRepairProvider.future);
+                      if (!mounted) return;
+                      setState(() {
+                        _accountBusy = false;
+                        _msg = ok
+                            ? '渠道已修复：默认模型已切到王建国积分，新建对话就能聊。'
+                            : '渠道修复没成：等引擎加载完或重新登录再试。';
+                      });
+                    },
+              icon: const Icon(Icons.build_circle_outlined),
+              label: const Text('一键修复渠道（报缺密钥时点）'),
+            ),
           ],
         ),
       ),
