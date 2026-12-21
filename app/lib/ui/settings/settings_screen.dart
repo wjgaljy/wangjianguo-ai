@@ -67,6 +67,7 @@ import 'appearance/appearance_page.dart';
 import 'background_guide_page.dart';
 import 'chat_text_size_tile.dart';
 import 'apk_maker_page.dart';
+import 'pc_tools_page.dart';
 import 'cottage_page.dart';
 import 'smart_search_page.dart';
 import 'update_page.dart';
@@ -291,6 +292,14 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: '网址打包成APK，模板改包版',
               onTap: () => _push(context, const ApkMakerPage()),
             ),
+            if (isDesktop)
+              SettingsTile(
+                icon: Icons.computer,
+                tint: SettingsHues.abilities,
+                title: 'PC专属工具',
+                subtitle: '文件工作台/剪贴板/截图问AI/终端，Ctrl+Shift+W唤起',
+                onTap: () => _push(context, const PcToolsPage()),
+              ),
             SettingsTile(
               icon: Icons.search,
               tint: SettingsHues.abilities,

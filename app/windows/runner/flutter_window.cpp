@@ -119,6 +119,8 @@ bool FlutterWindow::OnCreate() {
   RegisterWindowsChannel();
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
   RegisterDropTarget();
+  // 王建国AI PC: global Ctrl+Shift+W summons the window (tray-hidden too).
+  ::RegisterHotKey(GetHandle(), 0x574A, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, 'W');
 
   // Dart shows the window once it has put it where it was last (lib/desktop/window.dart);
   // showing it here would flash it at the default place first. If Dart never does, the
@@ -159,6 +161,7 @@ void FlutterWindow::CleanupBeforeEngineTeardown() {
     drop_target_->Release();
     drop_target_ = nullptr;
   }
+  ::UnregisterHotKey(GetHandle(), 0x574A);
   tray_.Destroy();
   pending_firewall_result_.reset();
   if (windows_channel_) {
@@ -639,6 +642,14 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   switch (message) {
+    case WM_HOTKEY:
+      if (wparam == 0x574A) {
+        Show();
+        ::ShowWindow(hwnd, SW_RESTORE);
+        ::SetForegroundWindow(hwnd);
+        return 0;
+      }
+      break;
     case WM_DESTROY:
       alive_->store(false, std::memory_order_release);
       ::KillTimer(hwnd, kShowFallbackTimer);

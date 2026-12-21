@@ -2,6 +2,12 @@ name: wjg-desktop
 # 王建国AI Windows PC 端构建（手动触发）。iOS 已按用户要求取消，不做 macos job。
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/lib/ui/settings/pc_tools_page.dart'
+      - 'app/windows/**'
+      - '.github/workflows/wjg-desktop.yml'
 concurrency:
   group: wjg-desktop
   cancel-in-progress: true
