@@ -66,7 +66,10 @@ import 'apk_study_page.dart';
 import 'appearance/appearance_page.dart';
 import 'background_guide_page.dart';
 import 'chat_text_size_tile.dart';
+import 'apk_maker_page.dart';
 import 'cottage_page.dart';
+import 'smart_search_page.dart';
+import 'update_page.dart';
 import 'diagnostics_page.dart';
 import 'interface_page.dart';
 import 'language_tile.dart';
@@ -266,6 +269,27 @@ class SettingsScreen extends ConsumerWidget {
               title: '王建国·专属小屋',
               subtitle: '主页小屋：签到、积分、邀请都在这里',
               onTap: () => _push(context, const CottagePage()),
+            ),
+            SettingsTile(
+              icon: Icons.system_update,
+              tint: SettingsHues.abilities,
+              title: '云更新',
+              subtitle: '检查王建国AI新版本并下载',
+              onTap: () => _push(context, const UpdatePage()),
+            ),
+            SettingsTile(
+              icon: Icons.travel_explore,
+              tint: SettingsHues.abilities,
+              title: '智能全网搜索',
+              subtitle: '联网搜索并标注来源，可带结果问AI',
+              onTap: () => _push(context, const SmartSearchPage()),
+            ),
+            SettingsTile(
+              icon: Icons.android,
+              tint: SettingsHues.abilities,
+              title: '制作APK',
+              subtitle: '网址打包成APK，模板改包版',
+              onTap: () => _push(context, const ApkMakerPage()),
             ),
             SettingsTile(
               icon: Icons.search,
