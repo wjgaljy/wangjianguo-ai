@@ -47,6 +47,7 @@ import '../safe_mode/safe_mode_notice_listener.dart';
 import '../session/agent_conversation_panel.dart' show AgentDetailPanel;
 import '../session/session_detail_page.dart';
 import '../settings/search/settings_search_page.dart';
+import '../settings/cottage_page.dart';
 import '../settings/settings_screen.dart';
 import '../share_code/share_code_host.dart';
 import '../tavern/tavern_intake.dart';
@@ -252,6 +253,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
       DrawerDestination.settings => const SettingsScreen(),
       DrawerDestination.settingsSearch => const SettingsSearchPage(),
       DrawerDestination.features => const AllFeaturesPage(),
+      DrawerDestination.cottage => const CottagePage(),
     };
     if (page == null) {
       openDshWeb(context, ref);

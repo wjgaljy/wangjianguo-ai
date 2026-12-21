@@ -66,6 +66,7 @@ import 'apk_study_page.dart';
 import 'appearance/appearance_page.dart';
 import 'background_guide_page.dart';
 import 'chat_text_size_tile.dart';
+import 'cottage_page.dart';
 import 'diagnostics_page.dart';
 import 'interface_page.dart';
 import 'language_tile.dart';
@@ -258,6 +259,13 @@ class SettingsScreen extends ConsumerWidget {
               title: '账号登录',
               subtitle: '邮箱 / TG验证码登录，拿积分令牌免密钥聊天',
               onTap: () => _push(context, const AccountLoginPage()),
+            ),
+            SettingsTile(
+              icon: Icons.home,
+              tint: SettingsHues.abilities,
+              title: '王建国·专属小屋',
+              subtitle: '主页小屋：签到、积分、邀请都在这里',
+              onTap: () => _push(context, const CottagePage()),
             ),
             SettingsTile(
               icon: Icons.search,

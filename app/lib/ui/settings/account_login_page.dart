@@ -225,15 +225,17 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
             Text('我的积分${_balance != null ? '：$_balance 分' : ''}',
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            const Text('每日签到送 5 分；邀请好友，双方各得 10 分，'
-                '好友兑换卡密你再得 5%。'),
+            const Text('每1元=10积分，与Telegram机器人互通共用同一账户。'
+                '新用户注册送10积分；每日签到固定送10分；'
+                '邀请好友：好友首次注册固定得10分，邀请人立得1-15分（随机），'
+                '好友实付充值消费5%长期返利。'),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _accountBusy || signed
                   ? null
                   : () => _accountAction('/ai/signin', {}),
               icon: const Icon(Icons.event_available),
-              label: Text(signed ? '今天已签到' : '今日签到领 5 分'),
+              label: Text(signed ? '今天已签到' : '今日签到领 10 分'),
             ),
             if (code.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -261,7 +263,7 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
                     controller: _inviteInput,
                     textCapitalization: TextCapitalization.characters,
                     decoration: const InputDecoration(
-                        labelText: '填好友邀请码，双方各得10分',
+                        labelText: '填好友邀请码，你得10分',
                         border: OutlineInputBorder()),
                   ),
                 ),
@@ -305,7 +307,7 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
               label: const Text('🛒 王建国小店 · 买积分卡密'),
             ),
             const SizedBox(height: 4),
-            const Text('1000分19.9元起，付款备注订单号，拿到卡密回这里兑换。'),
+            const Text('每1元=10积分，199分19.9元起，付款备注订单号，拿到卡密回这里兑换。'),
           ],
         ),
       ),
@@ -446,7 +448,7 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
                 ListView(padding: const EdgeInsets.all(16), children: [
                   const Text('点「获取登录码」拿到六位码，去 TG 机器人 @wjgai_bot '
                       '发送 /login 六位码，机器人确认后这里自动登录。'
-                      '新用户自动建账号并送 50 体验积分。'),
+                      '新用户自动建账号并送 10 积分。'),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: _busy || _done ? null : _tgStart,

@@ -291,6 +291,12 @@ class SessionsDrawer extends ConsumerWidget {
             ],
             // The action bar lies exactly over the identity bar, which
             // keeps its size while hidden: same height at any text size.
+            ListTile(
+              leading: const Icon(Icons.home),
+              title: const Text('王建国·专属小屋'),
+              subtitle: const Text('主页：签到领积分'),
+              onTap: () => onOpen(DrawerDestination.cottage),
+            ),
             _ReportHeight(
               height: identityBarHeight,
               child: Stack(
