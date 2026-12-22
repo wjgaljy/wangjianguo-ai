@@ -169,6 +169,31 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
     await _loadAccount();
   }
 
+  Future<void> _logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('wjg_ai_token');
+    await prefs.remove('wjg_channel_token_hash');
+    // 清掉积分渠道，避免退出后还能用旧令牌聊天。
+    try {
+      final snapshot = ref.read(customProvidersProvider).value;
+      for (final prov in snapshot?.providers ?? const <CustomProvider>[]) {
+        if (prov.displayName == '王建国积分' ||
+            prov.baseUrl.contains('wangjianguoai.cn') ||
+            prov.baseUrl.contains('altare.global')) {
+          await ref.read(providerActionsProvider).delete(prov);
+        }
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _aiToken = null;
+      _account = null;
+      _balance = null;
+      _done = false;
+      _msg = '已退出登录，积分令牌和渠道已清除。';
+    });
+  }
+
   Future<void> _loadAccount() async {
     final token = _aiToken;
     if (token == null) return;
@@ -516,6 +541,15 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
                 constraints: BoxConstraints(
                     maxHeight: MediaQuery.of(context).size.height * 0.52),
                 child: SingleChildScrollView(child: _accountPanel(context)),
+              ),
+            if (_aiToken != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: OutlinedButton.icon(
+                  onPressed: _logout,
+                  icon: const Icon(Icons.logout),
+                  label: const Text('退出登录'),
+                ),
               ),
             if (_balance != null || _msg != null)
               Padding(

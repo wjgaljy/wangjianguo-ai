@@ -260,9 +260,16 @@ class SettingsScreen extends ConsumerWidget {
             SettingsTile(
               icon: Icons.login,
               tint: SettingsHues.abilities,
-              title: '账号登录',
-              subtitle: '邮箱 / TG验证码登录，拿积分令牌免密钥聊天',
+              title: '账号与积分',
+              subtitle: '邮箱 / TG登录、积分余额、签到、退出登录',
               onTap: () => _push(context, const AccountLoginPage()),
+            ),
+            SettingsTile(
+              icon: Icons.admin_panel_settings,
+              tint: SettingsHues.abilities,
+              title: '设备权限与MCP',
+              subtitle: '系统权限、Root状态与MCP连接管理',
+              onTap: () => _push(context, const SystemAccessPage()),
             ),
             SettingsTile(
               icon: Icons.home,
