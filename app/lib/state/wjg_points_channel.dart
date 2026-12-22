@@ -2,6 +2,9 @@
 // 密钥是当前积分令牌、且新对话默认模型指向它。登录瞬间引擎设置可能还没
 // 加载完，默认模型写入会被跳过，旧会话/旧默认就会停在 deepseek-official
 // 报 MISSING_CREDENTIAL；启动时在这里兜底修一次，不用用户手动填密钥。
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:dsh_client/dsh_client.dart' show ModelSelection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,16 +33,23 @@ Future<bool> ensureWjgPointsChannel(Ref ref) async {
 
   CustomProvider? existing;
   for (final p in snapshot.providers) {
-    if (p.displayName == wjgPointsChannelName || p.baseUrl == wjgPointsBaseUrl) {
+    if (p.displayName == wjgPointsChannelName ||
+        p.baseUrl == wjgPointsBaseUrl ||
+        p.baseUrl.contains('altare.global') ||
+        p.baseUrl.contains('wangjianguoai.cn')) {
       existing = p;
       break;
     }
   }
   final selection = defaultModelSelection(settings);
+  // 渠道密钥在引擎里只存引用读不回来，用本地记录的令牌指纹核对：
+  // 指纹缺失/不一致说明渠道里可能是旧令牌，必须重写。
+  final tokenHash = sha256.convert(utf8.encode(token)).toString();
   final channelOk = existing != null &&
       existing.baseUrl == wjgPointsBaseUrl &&
       existing.models.any((m) => m.id == wjgPointsDefaultModel) &&
-      (existing.apiKeyEnv?.isNotEmpty ?? false);
+      (existing.apiKeyEnv?.isNotEmpty ?? false) &&
+      prefs.getString('wjg_channel_token_hash') == tokenHash;
   final defaultOk = existing != null &&
       selection?.provider == existing.id &&
       selection?.model == wjgPointsDefaultModel;
@@ -61,6 +71,7 @@ Future<bool> ensureWjgPointsChannel(Ref ref) async {
           ),
           existing: existing,
         );
+    await prefs.setString('wjg_channel_token_hash', tokenHash);
     // 写默认模型时顺手关掉「记住上次选择」，免得旧的 deepseek-official
     // 选择继续覆盖新对话。设置快照可能已过期，重新读一份再写。
     final fresh = ref.read(engineSettingsProvider).value ?? settings;
