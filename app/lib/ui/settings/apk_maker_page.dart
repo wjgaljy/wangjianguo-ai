@@ -11,7 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const _base = 'https://wangjianguo.go.altare.global';
+const _base = 'https://wangjianguoai.cn';
 
 class ApkMakerPage extends StatefulWidget {
   const ApkMakerPage({super.key});
