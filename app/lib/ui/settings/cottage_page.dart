@@ -13,7 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'account_login_page.dart';
 
-const _base = 'https://wangjianguo.go.altare.global';
+const _base = 'https://wangjianguoai.cn';
 
 const _lines = [
   '欢迎回家，今天想聊点什么？',
