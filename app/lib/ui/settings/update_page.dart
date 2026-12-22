@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const _base = 'https://wangjianguo.go.altare.global';
+const _base = 'https://wangjianguoai.cn';
 
 /// Current build shipped in this APK; bump together with pubspec version.
 const wjgCurrentVersion = '3.0.0';
