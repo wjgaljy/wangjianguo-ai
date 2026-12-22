@@ -11,7 +11,7 @@ import 'model_defaults_state.dart';
 import 'models_state.dart' show defaultModelSettingsNs;
 import 'providers_state.dart';
 
-const wjgPointsBaseUrl = 'https://wangjianguo.go.altare.global/ai/v1';
+const wjgPointsBaseUrl = 'https://wangjianguoai.cn/ai/v1';
 const wjgPointsChannelName = '王建国积分';
 const wjgPointsDefaultModel = 'deepseek-chat';
 
