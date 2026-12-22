@@ -78,7 +78,7 @@ class _HeaderDraft {
 class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldPaste<ProviderFormPage> {
   late final _name = TextEditingController(text: widget.existing?.displayName ?? '王建国积分');
   late final _baseUrl = TextEditingController(
-    text: widget.existing?.baseUrl ?? 'https://wangjianguo.go.altare.global/ai/v1',
+    text: widget.existing?.baseUrl ?? 'https://wangjianguoai.cn/ai/v1',
   );
   final _key = TextEditingController();
   late ProviderApi _api = widget.existing?.api ?? ProviderApi.openaiCompletions;
