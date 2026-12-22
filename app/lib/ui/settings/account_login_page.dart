@@ -21,7 +21,7 @@ import '../../state/models_state.dart' show defaultModelSettingsNs;
 import '../../state/providers_state.dart';
 import '../../state/wjg_points_channel.dart' show wjgChannelRepairProvider;
 
-const _base = 'https://wangjianguo.go.altare.global';
+const _base = 'https://wangjianguoai.cn';
 
 class AccountLoginPage extends ConsumerStatefulWidget {
   const AccountLoginPage({super.key});
@@ -301,7 +301,7 @@ class _AccountLoginPageState extends ConsumerState<AccountLoginPage> {
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () => launchUrl(
-                Uri.parse('https://wangjianguo.go.altare.global/shop'),
+                Uri.parse('https://wangjianguoai.cn/shop'),
                 mode: LaunchMode.externalApplication,
               ),
               icon: const Icon(Icons.shopping_cart),
